@@ -19,6 +19,9 @@
 - use filters to locate relevant alerts by status, time, observable
 - merge alerts into a case
 
+`get-case-context.py`
+- get case summary, observables, tasks, and tasklog for LLM review
+
 `find-alerts-cases-observables.py`
 - use filters to locate relevant alerts and cases by status, time, observable
 - find alerts with desired observables
