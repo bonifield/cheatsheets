@@ -46,7 +46,7 @@
 - python-elasticsearch-esql-to-polars-async.py
 	- Asynchronously send queries to one or more clusters using Elastic's ES|QL with the Arrow response format to create zero-copy Polars dataframes
 - python-elasticsearch-esql-to-polars-ip-formatting.py
-	- Demonstrate converting Arrow response IP columns bytes to str, or just getting str from JSON response
+	- Demonstrate converting Arrow response IP columns bytes to str, or just getting str from JSON and CSV responses
 - python-elasticsearch-esql-to-polars.py
 	- Simple example using Elastic's ES|QL with the Arrow response format to create zero-copy Polars dataframes
 - python-elasticsearch-query.py

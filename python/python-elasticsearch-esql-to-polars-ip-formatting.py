@@ -1,10 +1,11 @@
 # querying Elasticsearch using ES|QL and specifying the Arrow response format
 # returns IPs (and some others) as bytes, not str
 #
-# this demonstrates two methods to get string IPs from Elasticsearch using ES|QL
-# using both Arrow and JSON responses
+# this demonstrates three methods to get string IPs from Elasticsearch using
+# ES|QL and Arrow format, JSON, and CSV response formats
 
 
+import io
 import ipaddress
 import os
 import polars as pl
@@ -52,7 +53,7 @@ def _clean_ip_column(df: pl.DataFrame, field: str) -> pl.DataFrame:
 
 
 #query = raw_input = input("Enter your ES|QL query: ")
-query = 'SET unmapped_fields = "nullify"; FROM logs-* | WHERE @timestamp >= NOW() - 90 days | WHERE CIDR_MATCH(destination.ip, "127.0.0.0/24", "127.0.0.1/24") | STATS hit_count = COUNT(*) BY destination.ip | KEEP hit_count, destination.ip | SORT hit_count DESC | LIMIT 10000'
+query = 'SET unmapped_fields = "nullify"; FROM logs-* | WHERE @timestamp >= NOW() - 90 days | WHERE CIDR_MATCH(destination.ip, "127.0.0.0/24", "127.0.1.0/24") | STATS hit_count = COUNT(*) BY destination.ip | KEEP hit_count, destination.ip | SORT hit_count DESC | LIMIT 10000'
 query = query.strip().replace("\\", "\\\\")
 
 
@@ -68,16 +69,25 @@ print(df)
 print()
 
 
-print(" or use JSON columns to get the IP str ".center(75, "="))
-resp = es.esql.query(query=user_input)
+print(" JSON column names as Polars schema ".center(75, "="))
+resp = es.esql.query(query=query)
 columns = [col["name"] for col in resp.body["columns"]]
 df = pl.DataFrame(resp.body["values"], schema=columns, orient="row")
 print(df)
 
 
+print()
+
+
+print(" CSV format and io.StringIO() ".center(75, "="))
+resp = es.esql.query(query=query, format="csv")
+print(resp.body)
+df = pl.read_csv(io.StringIO(resp.body))
+print(df)
+
+
 # expected output
 # uv run python-elasticsearch-esql-to-polars-ip-formatting.py
-
 '''
 ================ Arrow response format returns IPs as bytes ===============
 shape: (2, 2)
@@ -86,13 +96,13 @@ shape: (2, 2)
 │ ---       ┆ ---                 │
 │ i64       ┆ binary              │
 ╞═══════════╪═════════════════════╡
-│ 84583     ┆ b"\x7f\x00\x00\x01" │
-│ 23713     ┆ b"\x7f\x00\x005"    │
+│ 104013    ┆ b"\x7f\x00\x00\x01" │
+│ 30242     ┆ b"\x7f\x00\x005"    │
 └───────────┴─────────────────────┘
 
-	|
-	| convert IP bytes column to str
-	V
+        |
+        | convert IP bytes column to str
+        V
 
 shape: (2, 2)
 ┌───────────┬────────────────┐
@@ -100,18 +110,33 @@ shape: (2, 2)
 │ ---       ┆ ---            │
 │ i64       ┆ str            │
 ╞═══════════╪════════════════╡
-│ 84583     ┆ 127.0.0.1      │
-│ 23713     ┆ 127.0.0.53     │
+│ 104013    ┆ 127.0.0.1      │
+│ 30242     ┆ 127.0.0.53     │
 └───────────┴────────────────┘
 
-================== or use JSON columns to get the IP str ==================
+==================== JSON column names as Polars schema ===================
 shape: (2, 2)
 ┌───────────┬────────────────┐
 │ hit_count ┆ destination.ip │
 │ ---       ┆ ---            │
 │ i64       ┆ str            │
 ╞═══════════╪════════════════╡
-│ 84583     ┆ 127.0.0.1      │
-│ 23713     ┆ 127.0.0.53     │
+│ 104013    ┆ 127.0.0.1      │
+│ 30242     ┆ 127.0.0.53     │
+└───────────┴────────────────┘
+
+======================= CSV format and io.StringIO() ======================
+hit_count,destination.ip
+104013,127.0.0.1
+30242,127.0.0.53
+
+shape: (2, 2)
+┌───────────┬────────────────┐
+│ hit_count ┆ destination.ip │
+│ ---       ┆ ---            │
+│ i64       ┆ str            │
+╞═══════════╪════════════════╡
+│ 104013    ┆ 127.0.0.1      │
+│ 30242     ┆ 127.0.0.53     │
 └───────────┴────────────────┘
 '''
