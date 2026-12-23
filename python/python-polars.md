@@ -650,7 +650,7 @@ shape: (8, 3)
 └─────┴──────┴───────┘
 ```
 
-`diagonal` concatenation to produce a union of columns, will `null` for no entries; may create a "wide" dataframe with many columns
+`diagonal` concatenation to produce a union of columns, with `null` when there are no overlapping keys or values; may create a "wide" dataframe with many columns
 
 ```
 # "wide" dataframes (many columns)
@@ -685,7 +685,7 @@ shape: (4, 6)
 └─────────┴──────┴─────────┴─────────┴─────────┴──────┘
 ```
 
-`unpivot` a "wide" dataframe, into a "long" dataframe, to standardize values into a single column for grouping, filtering, andaggregations
+`unpivot` a "wide" dataframe, into a "long" dataframe, to standardize values into a single column for grouping, filtering, and aggregations
 - `index` is the column to keep untouched / in place
 - `variable_name` is the "stacked" key names' column; defaults to "variable" if not included
 - `value_name` is the stacked values' column name; defaults to "value" if not included
