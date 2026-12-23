@@ -607,7 +607,7 @@ shape: (2, 7)
 └────────┴───────┴───────────┴────────┴─────────────┴───────────┴──────────────────┘
 ```
 
-## Combining Dataframes
+## Combining and Unpivoting Dataframes
 
 create two dataframes with the same column names, for `concat`
 ```
@@ -649,6 +649,76 @@ shape: (8, 3)
 │ H   ┆ 8    ┆ null  │
 └─────┴──────┴───────┘
 ```
+
+`diagonal` concatenation to produce a union of columns, will `null` for no entries; may create a "wide" dataframe with many columns
+
+```
+# "wide" dataframes (many columns)
+df_wide_a = pl.DataFrame({
+	"student": ["Alice", "Bob"],
+	"math": [90, 78],
+	"science": [85, 92],
+	# history and english will be null for Charlie and Dan
+	"history": [93, 89],
+	"english": [94, 92]
+})
+
+df_wide_b = pl.DataFrame({
+	"student": ["Charlie", "Dan"],
+	"math": [88, 95],
+	"science": [91, 84],
+	# art will be null for Alice and Bob
+	"art": [96, 87],
+})
+
+print(df_wide)
+shape: (4, 6)
+┌─────────┬──────┬─────────┬─────────┬─────────┬──────┐
+│ student ┆ math ┆ science ┆ history ┆ english ┆ art  │
+│ ---     ┆ ---  ┆ ---     ┆ ---     ┆ ---     ┆ ---  │
+│ str     ┆ i64  ┆ i64     ┆ i64     ┆ i64     ┆ i64  │
+╞═════════╪══════╪═════════╪═════════╪═════════╪══════╡
+│ Alice   ┆ 90   ┆ 85      ┆ 93      ┆ 94      ┆ null │
+│ Bob     ┆ 78   ┆ 92      ┆ 89      ┆ 92      ┆ null │
+│ Charlie ┆ 88   ┆ 91      ┆ null    ┆ null    ┆ 96   │
+│ Dan     ┆ 95   ┆ 84      ┆ null    ┆ null    ┆ 87   │
+└─────────┴──────┴─────────┴─────────┴─────────┴──────┘
+```
+
+`unpivot` a "wide" dataframe, into a "long" dataframe, to standardize values into a single column for grouping, filtering, andaggregations
+- `index` is the column to keep untouched / in place
+- `variable_name` is the "stacked" key names' column; defaults to "variable" if not included
+- `value_name` is the stacked values' column name; defaults to "value" if not included
+- `on` (not shown) lets you specify columns to include and exclude, ex `on=["math", "science", "history", "english"],`
+```
+# unpivot into a "long" dataframe (many rows)
+df_long = df_wide.unpivot(
+	index="student",
+	variable_name="subject",
+	value_name="score",
+).sort("student", descending=False)
+
+print(df_long)
+shape: (20, 3)
+┌─────────┬─────────┬───────┐
+│ student ┆ subject ┆ score │
+│ ---     ┆ ---     ┆ ---   │
+│ str     ┆ str     ┆ i64   │
+╞═════════╪═════════╪═══════╡
+│ Alice   ┆ math    ┆ 90    │
+│ Alice   ┆ science ┆ 85    │
+│ Alice   ┆ history ┆ 93    │
+│ Alice   ┆ english ┆ 94    │
+│ Alice   ┆ art     ┆ null  │
+│ …       ┆ …       ┆ …     │
+│ Dan     ┆ math    ┆ 95    │
+│ Dan     ┆ science ┆ 84    │
+│ Dan     ┆ history ┆ null  │
+│ Dan     ┆ english ┆ null  │
+│ Dan     ┆ art     ┆ 87    │
+└─────────┴─────────┴───────┘
+```
+
 
 ## Conditional logic using `when()`, `then()`, `otherwise()`, and "not" (`~`)
 
